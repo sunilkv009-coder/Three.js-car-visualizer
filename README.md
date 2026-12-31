@@ -59,7 +59,9 @@ Materials without textures can get one of the built-in surfaces (leather, perfor
 | glTF / GLB | Materials, `KHR_materials_variants`, animations |
 | `.car` | The studio's own finished file |
 
-DeltaGen's scene formats (`.3xf`, `.csb`) are not read. **The DeltaGen import has been tested on files made to the documented layout, not yet on a real DeltaGen export.**
+DeltaGen's scene formats (`.3xf`, `.csb`) are not read. A first real DeltaGen USD export (25.7 million triangles) has been imported; its look switches are still being worked on.
+
+DeltaGen's USD preview has no metals, so chrome, metal, paint, glass and rubber are rebuilt from the material names and values. Ground planes and material libraries are left out. `ANIM_DOOR_…` and `ANIM_TRUNK` groups become Doors and Tailgate switches with an estimated hinge.
 
 On import the car is scaled to metres, stood upright, centred, put on the ground and turned about its own centre. Wheels are found and spin about their real axle. Materials are recognised by name (English and German). Soft light is baked on the GPU.
 

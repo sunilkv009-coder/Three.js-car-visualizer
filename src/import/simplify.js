@@ -1,10 +1,13 @@
 // One mesh, fewer triangles, measured. No access to the page, so it also runs in a background worker.
 import * as THREE from 'three';
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+import { weld } from './weld.js';
 import { MeshBVH } from 'three-mesh-bvh';
 // Simplifies, then measures the distance from the original points to the new surface. Accepted when 99.8 % stay within the
 // limit and no point moves more than three times that; otherwise tries again tighter, and finally keeps the original.
 export function simplify(g, mm, deg, scale = 1, uvs = true) { const Q = g.attributes.position.array; for (let i = 0; i < Q.length; i++) if (Q[i] !== Q[i] || Q[i] > 1e30 || Q[i] < -1e30) return [g, 0]; // damaged part: leave it alone
+  if (!uvs && g.attributes.uv && g.index) { const s = g.toNonIndexed(); s.deleteAttribute('uv'); const w = weld(s); w.name = g.name; w.userData = g.userData; if (w.index) g = w; } // no texture anywhere on this part: its cut-up texture coordinates only stand in the way
+
   let f = .5; for (let t = 0; t < 3; t++, f *= .5) { const r = pass(g, mm * f, deg, scale, uvs); if (r === g) return [g, 0]; const [worst, off, n] = measure(g, r, mm / 1000 / scale); if (off <= n * .002 && worst * scale * 1000 <= mm * 3) return [r, worst * scale * 1000]; } return [g, 0]; }
 const BV = new THREE.Vector3(), hit = {};
 function measure(g, r, lim) { const bvh = new MeshBVH(r, { maxLeafSize: 8, indirect: true }), P = g.attributes.position, st = Math.max(1, Math.ceil(P.count / 1e5)); let m = 0, off = 0, n = 0; for (let i = 0; i < P.count; i += st, n++) { const d = bvh.closestPointToPoint(BV.fromBufferAttribute(P, i), hit, 0, lim * 4) ? hit.distance : lim * 4; if (d > m) m = d; if (d > lim) off++; } return [m, off, n]; }
