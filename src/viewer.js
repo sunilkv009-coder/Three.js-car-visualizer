@@ -3,8 +3,9 @@ import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, equirectUV, float, interleavedGradientNoise, mx_fractal_noise_float, mix, normalize, positionWorld, reflector, screenCoordinate, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WebGPUPathTracer, OIDNDenoiser } from 'three-gpu-pathtracer/webgpu';
-import { RIGS, loadEnv, makeEnv } from './studio.js';
+import { RIGS, loadEnv, makeEnv, ownEnv } from './studio.js';
 import { asset } from './files.js';
+import { graphics } from './gpu.js';
 import { bake, ensureAO, FLOOR, SPAN } from './bake.js';
 import { boundsOf, eachMesh, spinner } from './import/normalize.js';
 import { Switches } from './switches.js';
@@ -13,8 +14,7 @@ export { RIGS };
 export async function createViewer(canvas, opts = {}) {
   const emit = opts.onStatus || (() => {}), changed = opts.onChange || (() => {}), assets = opts.assets || 'scenes/';
   // Browsers start WebGPU at small default limits; ask for what this graphics card really allows, so heavy cars fit.
-  const powerPreference = 'high-performance', big = {}; if (!opts.forceWebGL) try { const L = (await navigator.gpu?.requestAdapter({ powerPreference }))?.limits; if (L) for (const k of ['maxStorageBufferBindingSize', 'maxBufferSize']) big[k] = L[k]; } catch { /* default limits */ }
-  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, powerPreference, forceWebGL: !!opts.forceWebGL, requiredLimits: opts.limits || big }); await renderer.init();
+  const card = opts.forceWebGL ? null : await graphics(), renderer = new THREE.WebGPURenderer({ canvas, antialias: true, ...(card ? { device: card.device } : { forceWebGL: true }) }); await renderer.init();
   const gpu = !!renderer.backend.isWebGPUBackend; renderer.setPixelRatio(Math.min(devicePixelRatio, opts.maxDpr || 2)); renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true;
   const scene = new THREE.Scene(), still = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, .05, 80), orbit = new OrbitControls(camera, canvas);
   Object.assign(orbit, { enableDamping: true, dampingFactor: .06, enablePan: false, maxPolarAngle: Math.PI / 2 - .02, autoRotateSpeed: 1.1 });
@@ -22,7 +22,7 @@ export async function createViewer(canvas, opts = {}) {
   const stillFloor = new THREE.Mesh(new THREE.CircleGeometry(40, 64).rotateX(-Math.PI / 2), new THREE.MeshPhysicalMaterial({ roughness: .5 })); stillFloor.material.matte = true; stillFloor.position.y = -.002; still.add(stillFloor);
 
   // --- the car. Materials are shared by the live view and the path tracer.
-  const prep = m => { const a = m.transparent; if (a) { m.depthWrite = !m.userData.glass && !!m.map ? false : !m.userData.glass; m.polygonOffset = !m.userData.glass; m.polygonOffsetFactor = -2; if (m.aoNode) { m.aoNode = null; m.needsUpdate = true; } } else if (!m.aoNode) { m.aoNode = attribute('_ao', 'vec2').x.max(.02); m.depthWrite = true; m.needsUpdate = true; } for (const k of ['map', 'normalMap']) if (m[k] && m[k].anisotropy < 8) { m[k].anisotropy = 8; m[k].needsUpdate = true; } return m; };
+  const prep = m => { const a = m.transparent; if (a) { m.depthWrite = !m.userData.glass && !!m.map ? false : !m.userData.glass; m.polygonOffset = !m.userData.glass; m.polygonOffsetFactor = -2; if (m.aoNode) { m.aoNode = null; m.needsUpdate = true; } } else if (!m.aoNode) { { const a = attribute('_ao', 'vec2').x.max(.02); m.aoNode = /^I_/.test(m.userData.original || m.name) || /leather|alcantara|fabric/.test(m.userData.kind) ? a.pow(.6) : a; } /* cabins get light bounced off their own surfaces */ m.depthWrite = true; m.needsUpdate = true; } for (const k of ['map', 'normalMap']) if (m[k] && m[k].anisotropy < 8) { m[k].anisotropy = 8; m[k].needsUpdate = true; } return m; };
   const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
   function sync() { if (!model) return; model.root.updateWorldMatrix(true, true); for (const [o, c] of pairs) { c.matrix.copy(o.matrixWorld); c.material = prep(o.material); c.visible = shown(o); } still.updateMatrixWorld(true); }
   function collect() { parts = []; twin.clear(); ensureAO(model.root); eachMesh(model.root, o => { prep(o.material); o.castShadow = !o.material.transparent; o.receiveShadow = true; parts.push(o); }, true); pairs = parts.map(o => { const c = new THREE.Mesh(o.geometry, o.material); c.matrixAutoUpdate = false; twin.add(c); return [o, c]; }); }
@@ -69,8 +69,8 @@ export async function createViewer(canvas, opts = {}) {
     if (opts.denoise) { const dn = new OIDNDenoiser({ initUNetFromURL: opts.denoise.init, auxWeightsUrl: opts.denoise.weights }); dn.addEventListener('error', e => console.warn('denoise', e.error)); pt.setDenoiser(dn); }
     pt.addEventListener('progress', e => { if (!moving) emit({ stage: e.stage, p: e.progress }); }); pt.addEventListener('complete', () => emit({ stage: 'done' })); sync(); dirty = 0; ptReady = pt.setScene(still, camera); return ptReady; }
   const rigs = {}; let rigName = '';
-  async function setRig(n) { const R = RIGS[rigName = n]; let L = rigs[n];
-    if (!L) { emit({ stage: 'scene' }); if (R.hdri) { const [e, t] = await Promise.all([loadEnv(R, assets), loader.loadAsync(asset(`${assets}${R.hdri}_${opts.pano || '8k'}.webp`))]); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; L = { ...e, pano: t }; } else L = { env: makeEnv(R) }; rigs[n] = L; if (rigName !== n) return; }
+  async function setRig(n) { if (!RIGS[n]) n = 'studio'; const R = RIGS[rigName = n]; let L = rigs[n];
+    if (!L) { emit({ stage: 'scene' }); if (R.hdri) { const [e, t] = await Promise.all([loadEnv(R, assets), loader.loadAsync(asset(`${assets}${R.hdri}_${opts.pano || '8k'}.webp`))]); t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; L = { ...e, pano: t }; } else if (R.bytes) L = { env: ownEnv(R.bytes) }; else L = { env: makeEnv(R) }; rigs[n] = L; if (rigName !== n) return; }
     scene.environment = still.environment = L.env; still.background = null; renderer.toneMappingExposure = R.exposure; U.gloss.value = R.refl; U.ao.value = R.ao; U.wet.value = R.wet || 0;
     if (R.cove) { for (const k of ['near', 'horizon', 'mid', 'top']) U[k].value.set(R.cove[k]); } else { pano.value = L.pano; U.h.value = R.h; U.turn.value = R.turn / 360; U.gain.value = R.gain; }
     const size = R.r || 30; floor.scale.setScalar(size); dome.scale.setScalar(size); floor.material = R.cove ? coveFloor : placeFloor; dome.material = R.cove ? coveDome : placeDome;
@@ -101,7 +101,7 @@ export async function createViewer(canvas, opts = {}) {
     renderer.render(scene, camera); if (!(idle && ptOn && !hold)) return; if (model.tris * 52 > room) { if (!told) { told = true; emit({ stage: 'toobig' }); } return; } if (!pt) { startPT(); return; }
     if (dirty) { sync(); if (dirty & 16) { ptReady = pt.setScene(still, camera); dirty = 0; } else { if (dirty & 4) pt.updateTransforms(); if (dirty & 1) { pt.updateEnvironment(); pt.updateLights(); } if (dirty & 3) pt.updateMaterials(); pt.updateCamera(); dirty = 0; } } pt.renderSample(); tune(); }
   const ray = new THREE.Raycaster(); function pick(x, y) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), camera); return ray.intersectObjects(parts.filter(shown), false)[0]?.object || null; }
-  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ renderer, scene, camera, orbit, gpu, RIGS, goto, touch, setRig, setModel, reset, light, play, pick, get rig() { return rigName; }, get model() { return model; }, get switches() { return sw; }, get pt() { return pt; }, get turning() { return turning; }, get spinning() { return speedTo > 0; }, get canSpin() { return !!spin; }, get playing() { return clip && clip.dir > 0 ? clip.c : null; },
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ renderer, scene, camera, orbit, gpu, RIGS, goto, touch, setRig, setModel, reset, light, play, pick, ownLight(l) { delete rigs.own; if (l) RIGS.own = { ...RIGS.studio, name: 'Light from the model', bytes: l.bytes, panels: [] }; else delete RIGS.own; }, get rig() { return rigName; }, get model() { return model; }, get switches() { return sw; }, get pt() { return pt; }, get turning() { return turning; }, get spinning() { return speedTo > 0; }, get canSpin() { return !!spin; }, get playing() { return clip && clip.dir > 0 ? clip.c : null; },
     turntable(v) { turning = v; if (v) goto('hero', 700); }, spin(v) { speedTo = v ? 14 : 0; }, hold(v) { hold = v; }, setStill(v) { ptOn = v && gpu; motion = performance.now(); }, get still() { return ptOn; }, busy(v) { busy = v; }, frame, start() { renderer.setAnimationLoop(frame); }, stop() { renderer.setAnimationLoop(null); }, views }));
   await setRig(opts.rig || 'studio'); if (opts.model) setModel(opts.model); return api;
 }

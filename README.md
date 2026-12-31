@@ -85,3 +85,13 @@ On import the car is scaled to metres, stood upright, centred, put on the ground
 Needs Node 20 or newer. `npm install`, `npm run dev`. `npm run build:offline` rebuilds `car-studio.html`. `npm test` checks the USD variant reader and the triangle reducer.
 
 Third-party licences: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## DeltaGen exports
+
+Choose or drop the whole export folder, textures included. DeltaGen's USD names only a few of its textures, writes metals and paints as plain plastic, and swaps looks through library references. The importer repairs all three:
+
+- textures are matched back to materials by the grain and fabric codes in their names, and combined normal and roughness maps are split
+- metals, chrome, paint, glass, rubber and displays are rebuilt from the material names
+- looks that fill the same place become one switch. If you see no paint switch, the file holds one paint: export it with all looks switched on
+
+Light paints open in the dark studio, where the body shape shows. If the folder holds an HDR lighting picture, it appears under Scene as "Light from the model".

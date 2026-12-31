@@ -15,11 +15,24 @@ export const RIGS = {
       { ax: 1, d: 3.6, c: [3.3, 0], h: [.14, 5], e: .04, col: [1, 1, 1], p: 16 },
       { ax: 1, d: 3.6, c: [-3.3, 0], h: [.14, 5], e: .04, col: [1, 1, 1], p: 16 },
     ] },
+  // Dark photo studio for light paints: a big soft box overhead, long thin strips along the sides and black gaps between them, so white bodywork shows its shape.
+  dark: { name: 'Dark studio', night: 1, light: 1, cove: { near: '#6a6967', horizon: '#4a4a4b', mid: '#343436', top: '#161617' }, refl: .26, ao: 1.4, exposure: .92, stillFloor: '#3a3b40',
+    sky: [.035, .037, .042], horizon: [.13, .135, .15], ground: [.085, .087, .095],
+    panels: [
+      { ax: 1, d: 3.4, c: [.25, .2], h: [1.0, 3.1], e: .16, col: [1, .99, .97], p: 9 },
+      { ax: 0, d: 5.5, c: [1.55, .2], h: [.24, 4.6], e: .06, col: [.96, .98, 1], p: 11 },
+      { ax: 0, d: -5.5, c: [1.9, -.4], h: [.5, 3.6], e: .3, col: [1, .97, .93], p: 2.6 },
+      { ax: 2, d: 7, c: [0, 1.5], h: [2.6, .5], e: .35, col: [1, 1, 1], p: 2.2 },
+      { ax: 2, d: -7, c: [0, 1.9], h: [2.6, .35], e: .3, col: [.95, .97, 1], p: 2.6 },
+    ] },
   // Real places. h: height the panorama was shot from, r: size of the flat ground, turn: degrees, sun: clip level above which light becomes a real sun
   rooftop: { name: 'Rooftop dusk', hdri: 'rooftop_night', h: 1.75, r: 24, turn: 250, gain: 1.25, refl: .62, wet: .8, ao: 1.7, exposure: 1.15, stillFloor: '#6b6157', dark: 1 },
   desert: { name: 'Desert road', hdri: 'goegap_road', h: 1.6, r: 26, turn: 240, gain: 1, refl: .06, wet: 0, ao: 1.5, exposure: 1.25, sun: 30, stillFloor: '#7d7061' },
   workshop: { name: 'Workshop', hdri: 'autoshop_01', h: 1.7, r: 15, turn: 60, gain: 1.05, refl: .4, wet: .25, ao: 1.7, exposure: 1.05, stillFloor: '#7f8078' },
 };
+// The model's own lighting picture. Its strength is unknown, so it is brought to the same overall brightness as the built-in studio.
+export function ownEnv(bytes) { const { width: w, height: h, data: s } = new HDRLoader().setDataType(THREE.FloatType).parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); let sum = 0, all = 0; for (let y = 0; y < h; y++) { const k = Math.cos((.5 - (y + .5) / h) * Math.PI); for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; sum += Math.min(40, (s[i] + s[i + 1] + s[i + 2]) / 3) * k; all += k; } } const g = .75 / Math.max(1e-4, sum / all), d = new Float32Array(s.length); for (let i = 0; i < s.length; i++) d[i] = i % 4 === 3 ? 1 : Math.min(200, s[i] * g);
+  const e = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType); e.flipY = true; e.mapping = THREE.EquirectangularReflectionMapping; e.colorSpace = THREE.LinearSRGBColorSpace; e.minFilter = e.magFilter = THREE.LinearFilter; e.wrapS = THREE.RepeatWrapping; e.needsUpdate = true; return e; }
 export function makeEnv(rig) {
   const data = new Float32Array(W * H * 4), d = [0, 0, 0];
   for (let y = 0; y < H; y++) { const th = ((y + .5) / H - .5) * Math.PI, cy = Math.cos(th); d[1] = Math.sin(th);

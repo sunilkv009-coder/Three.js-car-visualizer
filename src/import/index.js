@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { reduce } from './reduce.js';
 import { weld } from './weld.js';
-import { setSurface } from '../surfaces.js';
+import { setSurface, tileSurface } from '../surfaces.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { unzipSync } from 'three/addons/libs/fflate.module.js';
 import { FBXLoader } from '../vendor/FBXLoader.js';
 import { importUSD } from './usd.js';
+import { dress, project, rescue, screen } from './rescue.js';
 import { key, parsePos, parseTml, parseVar } from './deltagen.js';
 import { classify, houseStyle, library, prepare } from './materials.js';
 import { boundsOf, eachMesh, findWheels, normalize, place, splitCorners, worldBox } from './normalize.js';
@@ -16,7 +17,7 @@ import { kindOf, newId } from '../switches.js';
 import { openCar } from '../carfile.js';
 
 const ext = n => n.toLowerCase().split('.').pop(), base = n => n.split(/[\\/]/).pop();
-export const ACCEPT = '.car,.glb,.gltf,.bin,.fbx,.usd,.usda,.usdc,.usdz,.var,.pos,.tml,.zip,.png,.jpg,.jpeg,.webp,.tga,.bmp';
+export const ACCEPT = '.car,.glb,.gltf,.bin,.fbx,.usd,.usda,.usdc,.usdz,.var,.pos,.tml,.zip,.png,.jpg,.jpeg,.webp,.tga,.bmp,.exr,.tif,.tiff,.hdr';
 const buf = u => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
 
 export async function importFiles(files, say = () => {}, opt = {}) { // files: { 'path/name.ext': Uint8Array }
@@ -28,7 +29,13 @@ export async function importFiles(files, say = () => {}, opt = {}) { // files: {
   const waiting = new Promise(r => { man.onLoad = r; setTimeout(r, 20000); }); let R; const e = ext(main);
   if (/^usd/.test(e)) R = await importUSD(files, main, say, log); else if (e === 'fbx') R = await readFBX(files, main, names, man, notes); else R = await readGLTF(files[main], man);
   R.notes = [...(R.notes || []), ...notes]; if (R.format === 'USD' && !R.usd.variants) R.notes.unshift('This USD holds no switches. In DeltaGen, Save for distribution, set Save switches to All switches.'); say('Setting up the car'); if (e === 'fbx') await Promise.race([waiting, new Promise(r => setTimeout(r, 4000))]);
-  const model = finish(R, { name: opt.name || base(main).replace(/\.\w+$/, '').replace(/[_-]+/g, ' '), ...opt }); if (!opt.full && model.tris > (opt.over ?? 3e6)) try { log.reduced = await reduce(model, say, undefined, opt.ctl); } catch (e) { log.reduceError = String(e.stack || e); model.notes.push('Reducing triangles failed, the car is shown as it came: ' + e.message); } say('Import finished'); model.log = log; return model; }
+  if (R.links) { const all = new Set(R.materials); R.scene.traverse(x => x.isMesh && [].concat(x.material).forEach(m => m && all.add(m))); say('Matching textures by name'); try { R.found = await rescue([...all], R.links, files, log); } catch (e) { log.rescueError = String(e.stack || e); } if (R.found?.size) notes.push(`${R.found.size} materials got the textures that the USD file did not name`); }
+  const model = finish(R, { name: opt.name || base(main).replace(/\.\w+$/, '').replace(/[_-]+/g, ' '), ...opt }); if (!opt.full && model.tris > (opt.over ?? 3e6)) try { log.reduced = await reduce(model, say, undefined, opt.ctl); } catch (e) { log.reduceError = String(e.stack || e); model.notes.push('Reducing triangles failed, the car is shown as it came: ' + e.message); } mapping(model); { const l = Object.keys(files).filter(n => /\.hdr$/i.test(n) && files[n].length).sort((a, b) => /ext/i.test(b) - /ext/i.test(a))[0]; if (l) model.light = { name: base(l), bytes: files[l] }; } say('Import finished'); model.log = log; return model; }
+// Projected textures need coordinates; parts that carry a picture of their own keep the ones from the file.
+function mapping(model) { model.root.updateWorldMatrix(true, true); const any = m => m && (m.map || m.normalMap || m.emissiveMap || m.roughnessMap || m.alphaMap), use = new Map(), add = (o, m) => { if (!any(m)) return; const u = use.get(o) || use.set(o, { tile: 0, own: 0 }).get(o); u[m.userData.tile ? 'tile' : 'own']++; }; eachMesh(model.root, o => add(o, o.material), true); for (const s of model.sets) for (const p of s.options) for (const a of p.acts) if (a.do === 'mat') { const o = model.node.get(a.n); if (o?.isMesh) add(o, model.mat.get(a.m)); }
+  const keep = new Set(), made = new Map(); for (const [o, u] of use) if (u.own) keep.add(o.geometry); for (const [o, u] of use) { const g = o.geometry; if (!u.tile || (keep.has(g) && g.attributes.uv)) continue; if (!made.has(g)) made.set(g, project(g, Math.cbrt(Math.abs(o.matrixWorld.determinant())) || 1)); o.geometry = made.get(g); } }
+function grainFor(p) { const k = p.userData.kind, t = { plastic: 'grain', leather: 'leather', fabric: 'fabric', alcantara: 'alcantara', rubber: 'rubber' }[k]; if (!t || any1(p) || p.clearcoat > .4 || /glo|gls/i.test(p.name)) return; tileSurface(p, t, k === 'plastic' ? .45 : .7); }
+const any1 = m => m.map || m.normalMap || m.emissiveMap;
 function rootUsd(files, list) { if (list.length < 2) return list[0]; const dec = new TextDecoder('latin1'), used = new Set(); for (const n of list) { const u = files[n], t = dec.decode(u.subarray(0, Math.min(u.length, 4e6))); for (const m of list) if (m !== n && t.includes(base(m))) used.add(m); } return list.find(n => !used.has(n)) || list[0]; }
 
 async function readGLTF(u, man) { const L = new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(new DRACOLoader()); L.register(q => { q.textureLoader = new THREE.TextureLoader(man); return { name: 'img' }; }); const g = await L.parseAsync(buf(u), ''), sets = [], names = g.parser.json.extensions?.KHR_materials_variants?.variants?.map(v => v.name);
@@ -46,7 +53,7 @@ async function readFBX(files, main, names, man, notes) { const g = new FBXLoader
 // ---- everything after reading is shared by all formats
 export function finish(R, o = {}) { const notes = R.notes || (R.notes = []), swap = new Map(), rich = R.rich ?? R.format === 'USD';
   const dg = R.format === 'USD' && [...(R.materials || [])].concat((() => { const l = []; R.scene.traverse(x => x.isMesh && l.push(...[].concat(x.material))); return l; })()).some(m => m?.ior > 2.2 || houseStyle(m?.name || '')); leaveOut(R.scene, notes);
-  const conv = new Map(), M = m => { if (!m) m = conv.none ||= new THREE.MeshPhysicalMaterial({ name: 'Unassigned', color: '#8a8d91', roughness: .6 }); if (!conv.has(m)) { const p = prepare(m, { rich, dg, raw: m.userData.raw }); delete p.userData.raw; if (R.two || R.format === 'USD') p.side = THREE.DoubleSide; conv.set(m, p); } return conv.get(m); };
+  const conv = new Map(), M = m => { if (!m) m = conv.none ||= new THREE.MeshPhysicalMaterial({ name: 'Unassigned', color: '#8a8d91', roughness: .6 }); if (!conv.has(m)) { const p = prepare(m, { rich, dg, raw: m.userData.raw }); delete p.userData.raw; if (R.found?.has(m)) dress(p, R.found.get(m)); else if (dg && p.map && /_display_/i.test(p.userData.real || p.name)) screen(p); else if (dg) grainFor(p); if (R.two || R.format === 'USD') p.side = THREE.DoubleSide; conv.set(m, p); } return conv.get(m); };
   const list = []; R.scene.traverse(x => { if (x.isMesh) list.push(x); }); // one material per mesh, so every part can be switched
   for (const x of list) { if (!x.geometry.attributes.position) { x.removeFromParent(); continue; } if (x.isSkinnedMesh) { const y = new THREE.Mesh(x.geometry, x.material); y.name = x.name; y.position.copy(x.position); y.quaternion.copy(x.quaternion); y.scale.copy(x.scale); x.parent.add(y); x.removeFromParent(); swap.set(x, [y]); } if (!Array.isArray(x.material)) { x.material = M(x.material); continue; } const h = holder(x), g = x.geometry, parts = []; for (const r of g.groups) { const s = new THREE.BufferGeometry(); for (const k in g.attributes) s.setAttribute(k, g.attributes[k]); const ix = new Uint32Array(r.count); for (let i = 0; i < r.count; i++) ix[i] = g.index ? g.index.getX(r.start + i) : r.start + i; s.setIndex(new THREE.BufferAttribute(ix, 1)); const c = new THREE.Mesh(compact(s), M(x.material[r.materialIndex])); c.name = x.name + '_' + (c.material.name || r.materialIndex); c.userData.slot = r.materialIndex; h.add(c); parts.push(c); } swap.set(x, parts); }
   { const seen = new Map(); R.scene.traverse(o => { if (!o.isMesh || o.isSkinnedMesh) return; const g = o.geometry; if (!seen.has(g)) seen.set(g, weld(g)); o.geometry = seen.get(g); }); }
