@@ -29,7 +29,7 @@ Drop the **whole export folder** on the page so the textures come along. If some
 
 ## Heavy cars
 
-Cars over 3 million triangles are reduced on import; tick "Keep every triangle" to skip that. The original normals steer the reduction, so reflections keep their shape, and the distance from the original surface is measured on every part:
+Cars over 3 million triangles are reduced on import, once: **Save fast .car** keeps the result, and that file opens in seconds next time. "Keep the remaining parts as they are" stops a reduction that takes too long; tick "Keep every triangle" to skip that. The original normals steer the reduction, so reflections keep their shape, and the distance from the original surface is measured on every part:
 
 | Part | 99.8 % of points within |
 |---|---|

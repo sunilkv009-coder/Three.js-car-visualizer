@@ -21,8 +21,8 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 #drop details{max-width:46ch}#drop summary{cursor:pointer;min-height:40px;line-height:40px;text-decoration:underline;text-underline-offset:3px}#drop dl{display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:center;text-align:left;margin:10px 0 0}#drop dt{color:#3d4148}#drop dd{margin:0;font-weight:640}#drop .full{font-size:14px;color:#3d4148;max-width:46ch}#drop .full input{accent-color:var(--ink);vertical-align:-2px}#drop .quiet{font-size:14px}#drop{overflow-y:auto}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}#samples button{text-decoration:underline;text-underline-offset:3px;padding:0 8px}
 #busy{position:absolute;inset:0;z-index:4;display:grid;place-content:center;gap:12px;justify-items:center;background:#dddbe2ee}#busy[hidden]{display:none}#busy progress{width:240px;accent-color:var(--ink)}
-#toast{position:absolute;z-index:5;left:50%;top:16px;translate:-50% 0;padding:10px 18px;border-radius:22px;background:var(--ink);color:#fff;max-width:90%;transition:opacity .3s;pointer-events:none}#toast:empty{opacity:0}
-#logBtn{position:absolute;right:20px;top:124px;z-index:3}.found{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.found b{overflow-wrap:anywhere}
+#skip{position:absolute;z-index:5;left:50%;translate:-50% 0;top:58%}#skip[hidden],#midLog[hidden]{display:none}#midLog{position:absolute;z-index:5;left:50%;translate:-50% 0;top:66%}#toast{position:absolute;z-index:5;left:50%;top:16px;translate:-50% 0;padding:10px 18px;border-radius:22px;background:var(--ink);color:#fff;max-width:90%;transition:opacity .3s;pointer-events:none}#toast:empty{opacity:0}
+#logBtn,#carBtn{position:absolute;right:20px;top:124px;z-index:3}#logBtn{top:178px}.found{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.found b{overflow-wrap:anywhere}
 #editBtn{position:absolute;right:20px;top:70px;z-index:2}
 aside{background:var(--paper);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
 aside>nav{display:flex;padding:10px 12px 0;gap:2px;border-bottom:1px solid var(--line)}aside>nav button{flex:1;padding:0 6px;border-bottom:3px solid #0000;color:var(--soft)}aside>nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
@@ -36,7 +36,7 @@ aside>nav{display:flex;padding:10px 12px 0;gap:2px;border-bottom:1px solid var(-
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}dt{color:var(--soft)}dd{margin:0;text-align:right}
 ul{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}pre{margin:0;padding:12px;border-radius:8px;background:var(--field);font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .make{border:1px solid var(--ink);border-radius:12px;padding:12px;display:grid;gap:10px;background:#fff}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips label{display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:16px;background:var(--field);font-size:14px}
-@media(max-width:800px){#app,#app.edit{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 0}#app.edit{grid-template-rows:minmax(0,1fr) 52dvh}aside{border-left:0;border-top:1px solid var(--line)}#editBtn{right:16px;top:66px}#logBtn{right:16px;top:118px}#toast{top:122px}#app.edit .cs .dock,#app.edit .cs header p{display:none}}
+@media(max-width:800px){#app,#app.edit{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 0}#app.edit{grid-template-rows:minmax(0,1fr) 52dvh}aside{border-left:0;border-top:1px solid var(--line)}#editBtn{right:16px;top:66px}#carBtn{right:16px;top:118px}#logBtn{right:16px;top:170px}#toast{top:122px}#app.edit .cs .dock,#app.edit .cs header p{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -46,10 +46,11 @@ ul{margin:0;padding-left:18px;font-size:14px;color:var(--soft)}pre{margin:0;padd
 <section id="drop"><h1>Drop a car here</h1><p>USD from DeltaGen works best. Drop the whole export folder, so the textures come with it. FBX, glTF and .car files open too.</p>
 <div class="row"><button class="btn main" id="pickFiles">Choose files</button><button class="btn" id="pickFolder">Choose folder</button></div><div class="row" id="samples"></div>
 <label class="full"><input type="checkbox" id="full"> Keep every triangle. Cars over 3 million are otherwise reduced, outer body within 0.03 mm.</label>
-<details><summary>DeltaGen export settings</summary><p>First run the USD deploy preset in Model optimizer, on a copy of the scene. Then open Save for distribution:</p><dl><dt>Output format</dt><dd>usd</dd><dt>Save textures</dt><dd>On, without mipmaps</dd><dt>Save switches</dt><dd>All switches</dd><dt>Save animations</dt><dd>On</dd><dt>Export mode</dt><dd>Monolithic</dd><dt>Output file format</dt><dd>.usdc (Binary)</dd></dl></details><p class="quiet">The car is opened on this computer. It is not uploaded. Version 2</p>
+<details><summary>DeltaGen export settings</summary><p>First run the USD deploy preset in Model optimizer, on a copy of the scene. Then open Save for distribution:</p><dl><dt>Output format</dt><dd>usd</dd><dt>Save textures</dt><dd>On, without mipmaps</dd><dt>Save switches</dt><dd>All switches</dd><dt>Save animations</dt><dd>On</dd><dt>Export mode</dt><dd>Monolithic</dd><dt>Output file format</dt><dd>.usdc (Binary)</dd></dl></details><p class="quiet">The car is opened on this computer. It is not uploaded. Version 3</p>
 <input type="file" id="files" multiple hidden><input type="file" id="folder" webkitdirectory hidden></section>
+<button id="carBtn" class="btn main" title="Opens in seconds next time: reduced, lit, with all switches" hidden>Save fast .car</button>
 <button id="logBtn" class="btn" hidden>Save import log</button>
-<div id="busy" hidden><span></span><progress max="1"></progress></div><div id="toast" role="status"></div></main>
+<div id="busy" hidden><span></span><progress max="1"></progress></div><button id="midLog" class="btn" hidden>Save log so far</button><button id="skip" class="btn main" hidden>Keep the remaining parts as they are</button><div id="toast" role="status"></div></main>
 <aside><nav role="tablist"></nav><div id="panel"></div></aside></div>
 <script type="module" src="/src/studio-app.js"></script>
 </body>

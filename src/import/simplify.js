@@ -4,7 +4,8 @@ import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { MeshBVH } from 'three-mesh-bvh';
 // Simplifies, then measures the distance from the original points to the new surface. Accepted when 99.8 % stay within the
 // limit and no point moves more than three times that; otherwise tries again tighter, and finally keeps the original.
-export function simplify(g, mm, deg, scale = 1, uvs = true) { let f = .5; for (let t = 0; t < 3; t++, f *= .5) { const r = pass(g, mm * f, deg, scale, uvs); if (r === g) return [g, 0]; const [worst, off, n] = measure(g, r, mm / 1000 / scale); if (off <= n * .002 && worst * scale * 1000 <= mm * 3) return [r, worst * scale * 1000]; } return [g, 0]; }
+export function simplify(g, mm, deg, scale = 1, uvs = true) { const Q = g.attributes.position.array; for (let i = 0; i < Q.length; i++) if (Q[i] !== Q[i] || Q[i] > 1e30 || Q[i] < -1e30) return [g, 0]; // damaged part: leave it alone
+  let f = .5; for (let t = 0; t < 3; t++, f *= .5) { const r = pass(g, mm * f, deg, scale, uvs); if (r === g) return [g, 0]; const [worst, off, n] = measure(g, r, mm / 1000 / scale); if (off <= n * .002 && worst * scale * 1000 <= mm * 3) return [r, worst * scale * 1000]; } return [g, 0]; }
 const BV = new THREE.Vector3(), hit = {};
 function measure(g, r, lim) { const bvh = new MeshBVH(r, { maxLeafSize: 8, indirect: true }), P = g.attributes.position, st = Math.max(1, Math.ceil(P.count / 1e5)); let m = 0, off = 0, n = 0; for (let i = 0; i < P.count; i += st, n++) { const d = bvh.closestPointToPoint(BV.fromBufferAttribute(P, i), hit, 0, lim * 4) ? hit.distance : lim * 4; if (d > m) m = d; if (d > lim) off++; } return [m, off, n]; }
 const span = p => { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i++) { const k = i % 3; if (p[i] < a[k]) a[k] = p[i]; if (p[i] > b[k]) b[k] = p[i]; } return Math.max(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1; }; // weights count relative to the patch size
