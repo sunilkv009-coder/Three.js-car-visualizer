@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A car on any page</title>
+<style>body{margin:0;font:17px/1.5 system-ui,sans-serif;color:#121417;background:#fff}main{max-width:1240px;margin:auto;padding:24px 16px}h1{margin:0 0 16px;font-size:34px;line-height:1.1}car-viewer{height:78vh}button{font:inherit;min-height:44px;padding:0 16px;margin:16px 8px 0 0}</style>
+<script type="module" src="car-viewer.js"></script></head>
+<body><main><h1>The configurator on an ordinary page</h1>
+<car-viewer id="car" src="ConceptCar.usdz"></car-viewer>
+<button onclick="car.choose('Exterior Colour','Graphite')">Graphite from the page</button><button onclick="car.choose('Exterior Colour',0)">First colour</button><button onclick="car.view('wheel')">Look at the wheel</button><output id="log"></output>
+<script>car.addEventListener('change', () => { log.textContent = car.switches.map(s => s.name + ': ' + s.current).join(', '); });</script>
+</main></body></html>

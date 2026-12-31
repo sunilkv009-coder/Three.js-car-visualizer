@@ -1,0 +1,1 @@
+export default { base: './', worker: { format: 'iife' }, build: { rollupOptions: process.env.VITE_SINGLE ? { output: { inlineDynamicImports: true } } : {}, target: 'esnext', chunkSizeWarningLimit: 6000, assetsInlineLimit: 300000 } };

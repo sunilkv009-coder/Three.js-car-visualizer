@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-lib/
+single/
+qa/
+# never commit car models by accident
+*.usd
+*.usdc
+*.usda
+*.usdz
+*.car
+*.csb
+*.3xf
+*.fbx
+*import-log.*
+!tests/usd/**
+!public/samples/ConceptCar.*

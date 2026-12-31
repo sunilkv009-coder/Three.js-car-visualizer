@@ -1,0 +1,514 @@
+#usda 1.0
+(
+    defaultPrim = "Car"
+    metersPerUnit = 0.01
+    upAxis = "Z"
+)
+
+def Xform "Car" (
+    prepend references = @./geo/car_geo.usdc@
+    variants = {
+        string Doors = "Closed"
+        string Exterior_Colour = "Carmine"
+        string Glass_tint = "Clear"
+        string Package = "Street"
+        string Rims = "Aero"
+        string Roof_box = "None"
+    }
+    prepend variantSets = ["Exterior_Colour", "Rims", "Doors", "Glass_tint", "Roof_box", "Package"]
+)
+{
+    variantSet "Exterior_Colour" = {
+        "Carmine" {
+            over "BodyUnderside"
+            {
+                over "BodyRearPanelsColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                    }
+                }
+
+                over "BodyPillars"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                    }
+                }
+
+                over "BodyHood"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                    }
+                }
+
+                over "BodyDoorRColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                    }
+
+                    over "BodyDoorRMirrorColor1"
+                    {
+                        over "Mesh_0" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                        }
+                    }
+                }
+
+                over "BodyDoorLColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                    }
+
+                    over "BodyDoorLMirrorColor1"
+                    {
+                        over "Mesh_0" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </Car/Materials/Paint_1_Carmine_11>
+                        }
+                    }
+                }
+            }
+
+        }
+        "Graphite" {
+            over "BodyUnderside"
+            {
+                over "BodyRearPanelsColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                    }
+                }
+
+                over "BodyPillars"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                    }
+                }
+
+                over "BodyHood"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                    }
+                }
+
+                over "BodyDoorRColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                    }
+
+                    over "BodyDoorRMirrorColor1"
+                    {
+                        over "Mesh_0" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                        }
+                    }
+                }
+
+                over "BodyDoorLColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                    }
+
+                    over "BodyDoorLMirrorColor1"
+                    {
+                        over "Mesh_0" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </Car/Materials/Paint_1_Graphite_23>
+                        }
+                    }
+                }
+            }
+
+        }
+        "Pearl" {
+            over "BodyUnderside"
+            {
+                over "BodyRearPanelsColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                    }
+                }
+
+                over "BodyPillars"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                    }
+                }
+
+                over "BodyHood"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                    }
+                }
+
+                over "BodyDoorRColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                    }
+
+                    over "BodyDoorRMirrorColor1"
+                    {
+                        over "Mesh_0" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                        }
+                    }
+                }
+
+                over "BodyDoorLColor1"
+                {
+                    over "Mesh_0" (
+                        prepend apiSchemas = ["MaterialBindingAPI"]
+                    )
+                    {
+                        rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                    }
+
+                    over "BodyDoorLMirrorColor1"
+                    {
+                        over "Mesh_0" (
+                            prepend apiSchemas = ["MaterialBindingAPI"]
+                        )
+                        {
+                            rel material:binding = </Car/Materials/Paint_1_Pearl_22>
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+    variantSet "Rims" = {
+        "Aero" {
+            over "BodyUnderside"
+            {
+                over "WheelFrontL"
+                {
+                    over "WheelFrontLRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "inherited"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "invisible"
+                            }
+                        }
+                    }
+                }
+
+                over "WheelFrontR"
+                {
+                    over "WheelFrontRRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "inherited"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "invisible"
+                            }
+                        }
+                    }
+                }
+
+                over "WheelRearL"
+                {
+                    over "WheelRearLRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "inherited"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "invisible"
+                            }
+                        }
+                    }
+                }
+
+                over "WheelRearR"
+                {
+                    over "WheelRearRRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "inherited"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "invisible"
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+        "Swept" {
+            over "BodyUnderside"
+            {
+                over "WheelFrontL"
+                {
+                    over "WheelFrontLRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "invisible"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "inherited"
+                            }
+                        }
+                    }
+                }
+
+                over "WheelFrontR"
+                {
+                    over "WheelFrontRRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "invisible"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "inherited"
+                            }
+                        }
+                    }
+                }
+
+                over "WheelRearL"
+                {
+                    over "WheelRearLRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "invisible"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "inherited"
+                            }
+                        }
+                    }
+                }
+
+                over "WheelRearR"
+                {
+                    over "WheelRearRRim"
+                    {
+                        over "RimSwitch"
+                        {
+                            over "Aero"
+                            {
+                                token visibility = "invisible"
+                            }
+
+                            over "Swept"
+                            {
+                                token visibility = "inherited"
+                            }
+                        }
+                    }
+                }
+            }
+
+        }
+    }
+    variantSet "Doors" = {
+        "Closed" {
+            over "BodyUnderside"
+            {
+                over "BodyDoorLColor1"
+                {
+                    float3 xformOp:rotateXYZ = (0, 0, 0)
+                }
+
+                over "BodyDoorRColor1"
+                {
+                    float3 xformOp:rotateXYZ = (0, 0, 0)
+                }
+            }
+
+        }
+        "Open" {
+            over "BodyUnderside"
+            {
+                over "BodyDoorLColor1"
+                {
+                    float3 xformOp:rotateXYZ = (24, 0, -46)
+                }
+
+                over "BodyDoorRColor1"
+                {
+                    float3 xformOp:rotateXYZ = (24, 0, 46)
+                }
+            }
+
+        }
+    }
+    variantSet "Glass_tint" = {
+        "Clear" {
+            over "Materials"
+            {
+                over "Glass_1"
+                {
+                    over "Surface"
+                    {
+                        float inputs:opacity = 0.25
+                    }
+                }
+            }
+
+        }
+        "Privacy" {
+            over "Materials"
+            {
+                over "Glass_1"
+                {
+                    over "Surface"
+                    {
+                        float inputs:opacity = 0.85
+                    }
+                }
+            }
+
+        }
+    }
+    variantSet "Roof_box" = {
+        "Fitted" {
+            def Mesh "RoofBox" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+                int[] faceVertexIndices = [0, 1, 3, 2, 4, 6, 7, 5, 0, 4, 5, 1, 2, 3, 7, 6, 0, 2, 6, 4, 1, 5, 7, 3]
+                rel material:binding = </Car/Materials/Paint_2_Carmine_10>
+                point3f[] points = [(-38, -20, 118), (-38, -20, 146), (-38, 95, 118), (-38, 95, 146), (38, -20, 118), (38, -20, 146), (38, 95, 118), (38, 95, 146)]
+                uniform token subdivisionScheme = "none"
+            }
+
+        }
+        "None" {
+
+        }
+    }
+    variantSet "Package" = {
+        "Night" (
+            variants = {
+                string Exterior_Colour = "Graphite"
+                string Glass_tint = "Privacy"
+                string Rims = "Swept"
+            }
+        ) {
+
+        }
+        "Street" (
+            variants = {
+                string Exterior_Colour = "Carmine"
+                string Rims = "Aero"
+            }
+        ) {
+
+        }
+    }
+}
+
+def Xform "Packages"
+{
+}
+

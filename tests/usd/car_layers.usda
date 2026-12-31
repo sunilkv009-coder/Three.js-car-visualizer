@@ -1,0 +1,10 @@
+#usda 1.0
+(
+    defaultPrim = "Car"
+    metersPerUnit = 0.01
+    subLayers = [
+        @car_bin.usdc@
+    ]
+    upAxis = "Z"
+)
+
